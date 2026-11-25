@@ -240,8 +240,9 @@ A request gets an in-context check instead of its usual answer when the server w
 under attack, a gate, a rate rule or a crawler policy with a challenge action, the server's request scoring, or the
 session risk, §11) **and** it is a data request: not a navigation, not `HEAD` nor `OPTIONS`, and either
 `Sec-Fetch-Mode` `cors` or `same-origin` with an empty or absent `Sec-Fetch-Dest`, or, without `Sec-Fetch-Mode`, an
-`Accept` that contains `json`. Navigations get the interstitial; `no-cors` subresources and other clients get the
-server's usual answer.
+`Accept` that contains `json`. A rate rule asks for the check only when `Sec-Fetch-Mode` is present (a browser's
+fetch): an API client keeps its `429` with `Retry-After`. Navigations get the interstitial; `no-cors` subresources and
+other clients get the server's usual answer.
 
 ### 10.2 Answer
 
