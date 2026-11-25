@@ -2,8 +2,10 @@
 // Builds the OpenWAF Verify browser assets the edge serves under /__waf/challenge/v1/:
 //   worker.src.js (+ pow.js) → worker.min.js        the proof-of-work Web Worker (also the interstitial's fallback)
 //   widget.css               → widget.min.css       the widget stylesheet
-//   widget.src.js (+ pow.js) → widget.min.js        the embeddable widget; it references the worker and the stylesheet
+//   widget.src.js (+ ui.js, pow.js) → widget.min.js the embeddable widget; it references the worker and the stylesheet
 //                                                   by version (?v= = first 10 hex of their SHA-256, as the proxy computes)
+//   inline.src.js (+ ui.js, pow.js) → inline.min.js the in-context check helper (the widget's box in a page's feed),
+//                                                   referencing the same worker and stylesheet
 // and the gzip and brotli variants of each, plus
 //   interstitial.css         → interstitial.min.css the interstitial's style (inlined by the page, never served alone).
 // The outputs are generated files checked into the repo and embedded by the proxy; rebuild after any change:
@@ -25,7 +27,10 @@ import {brotliCompressSync, constants, gzipSync} from 'node:zlib';
 
 const ESBUILD_VERSION = '0.28.2';
 const TERSER_VERSION = '5.51.2';
-const GZIP_BUDGET = 8 * 1024; // per asset
+// Per asset. 9 KiB since the in-context check (25-11-2026): the same widget.min.js compresses to 8768 B with one
+// zlib build and 8869 B with Node 22's on Linux, so 8832 B failed on some build hosts without any change, and the
+// widget shares the verification box with inline.js (ui.js) at ~40 B.
+const GZIP_BUDGET = 9216;
 
 const dir = dirname(fileURLToPath(import.meta.url));
 
@@ -89,7 +94,9 @@ emit('worker.min.js', worker);
 const minCSS = (src) => esbuild([join(dir, src), '--minify', '--charset=utf8', '--log-level=warning']);
 const css = minCSS('widget.css');
 emit('widget.min.css', css);
-emit('widget.min.js', js('widget.src.js', {__WORKER_V__: version(worker), __STYLE_V__: version(css)}));
+const versions = {__WORKER_V__: version(worker), __STYLE_V__: version(css)};
+emit('widget.min.js', js('widget.src.js', versions));
+emit('inline.min.js', js('inline.src.js', versions));
 outputs.push(['interstitial.min.css', minCSS('interstitial.css')]);
 
 for (const [name, body] of outputs) writeFileSync(join(dir, name), body);

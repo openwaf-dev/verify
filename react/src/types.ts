@@ -31,3 +31,55 @@ export interface OwafVerifyApi {
   remove(id?: string): void;
   isExpired(id?: string): boolean;
 }
+
+/**
+ * The edge's in-context check: the JSON body of a `403` with `OpenWAF-Mitigated: challenge`
+ * answering a data request (protocol §10). Treat it as opaque and hand it to `challenge()`.
+ */
+export interface VerifyCheck {
+  error: string;
+  message?: string;
+  /** What asked for the check: `session`, `under_attack`, `gate`, `rate_rule`, `ai_agents`, `pipeline` or `crawler`. */
+  reason: string;
+  challenge: string;
+  q: number;
+  d: number;
+  exp: number;
+  ak?: number[] | null;
+  /** Support ID of the check. */
+  id: string;
+  /** The verification box is asked from the start. */
+  interactive: boolean;
+  color?: string;
+  brand?: unknown;
+  pat?: boolean;
+  verify: string;
+  script: string;
+}
+
+/** Options of the in-context check box. */
+export interface OwafVerifyInlineOptions {
+  theme?: VerifyTheme;
+  language?: VerifyLanguage;
+  accent?: string;
+}
+
+/** Where a check is shown: an element, a selector, or a function of the check returning an element. */
+export type VerifyTarget = HTMLElement | string | ((check: VerifyCheck) => HTMLElement | null) | null | undefined;
+
+/** The members `inline.js` adds to `window.owafVerify`. */
+export interface OwafVerifyInlineApi {
+  fetch(
+    input: RequestInfo | URL,
+    init?: RequestInit,
+    options?: OwafVerifyInlineOptions & {
+      target?: VerifyTarget;
+      onChallenge?: (check: VerifyCheck) => void;
+      onPass?: () => void;
+    },
+  ): Promise<Response>;
+  /** Shows and solves `check` in `target`; resolves when the request should be repeated. */
+  challenge(target: VerifyTarget, check: VerifyCheck, options?: OwafVerifyInlineOptions): Promise<'passed' | 'retry'>;
+  challengeOf(response: Response): Promise<VerifyCheck | null>;
+  parseChallenge(status: number, mitigated: string | null, body: unknown): VerifyCheck | null;
+}

@@ -1,13 +1,20 @@
 // The same loader ships in @openwaf/verify-react and @openwaf/verify-vue
 // (react/src/loader.ts, vue/src/loader.ts); keep both copies identical.
-import type { OwafVerifyApi } from './types.js';
+import type { OwafVerifyApi, OwafVerifyInlineApi } from './types.js';
 
 /** Path of the widget script served first-party by the OpenWAF edge on the site's own host. */
 export const DEFAULT_SCRIPT_SRC = '/__waf/challenge/v1/widget.js';
+/** Path of the in-context check script (the verification box in a feed), served the same way. */
+export const DEFAULT_INLINE_SRC = '/__waf/challenge/v1/inline.js';
 
-type VerifyWindow = { owafVerify?: OwafVerifyApi; [global: string]: unknown };
+type AnyApi = Partial<OwafVerifyApi & OwafVerifyInlineApi>;
+type VerifyWindow = { owafVerify?: AnyApi; [global: string]: unknown };
 
-let pending: Promise<OwafVerifyApi> | undefined;
+const hasWidget = (api: AnyApi | undefined): api is OwafVerifyApi => typeof api?.render === 'function';
+const hasInline = (api: AnyApi | undefined): api is OwafVerifyInlineApi => typeof api?.challenge === 'function';
+
+let pendingWidget: Promise<OwafVerifyApi> | undefined;
+let pendingInline: Promise<OwafVerifyInlineApi> | undefined;
 let sequence = 0;
 
 /**
@@ -18,23 +25,47 @@ let sequence = 0;
  * flight, later calls share it whatever `src` they pass.
  */
 export function loadVerify(src: string = DEFAULT_SCRIPT_SRC): Promise<OwafVerifyApi> {
-  if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return Promise.reject(new Error('owafVerify: loadVerify() needs a browser'));
-  }
-  const w = window as unknown as VerifyWindow;
-  if (w.owafVerify) return Promise.resolve(w.owafVerify);
-  pending ??= inject(w, src).catch((err: unknown) => {
-    pending = undefined;
+  const w = browserWindow();
+  if (!w) return Promise.reject(new Error('owafVerify: loadVerify() needs a browser'));
+  if (hasWidget(w.owafVerify)) return Promise.resolve(w.owafVerify);
+  pendingWidget ??= inject(w, src, true, hasWidget).catch((err: unknown) => {
+    pendingWidget = undefined;
     throw err;
   });
-  return pending;
+  return pendingWidget;
 }
 
-function inject(w: VerifyWindow, src: string): Promise<OwafVerifyApi> {
-  return new Promise<OwafVerifyApi>((resolve, reject) => {
+/**
+ * Loads `inline.js` (the in-context check) once per page and resolves with
+ * `window.owafVerify`, which then has `challenge()`, `fetch()`, `challengeOf()`
+ * and `parseChallenge()`. Same sharing and retry rules as `loadVerify()`.
+ */
+export function loadInline(src: string = DEFAULT_INLINE_SRC): Promise<OwafVerifyInlineApi> {
+  const w = browserWindow();
+  if (!w) return Promise.reject(new Error('owafVerify: loadInline() needs a browser'));
+  if (hasInline(w.owafVerify)) return Promise.resolve(w.owafVerify);
+  pendingInline ??= inject(w, src, false, hasInline).catch((err: unknown) => {
+    pendingInline = undefined;
+    throw err;
+  });
+  return pendingInline;
+}
+
+function browserWindow(): VerifyWindow | undefined {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
+  return window as unknown as VerifyWindow;
+}
+
+function inject<T extends AnyApi>(
+  w: VerifyWindow,
+  src: string,
+  explicit: boolean,
+  ready: (api: AnyApi | undefined) => api is T,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
     const url = new URL(src, document.baseURI);
     const settle = (): void => {
-      if (w.owafVerify) resolve(w.owafVerify);
+      if (ready(w.owafVerify)) resolve(w.owafVerify);
       else reject(new Error(`owafVerify: ${url.pathname} loaded without defining window.owafVerify`));
     };
     const failed = (): void => reject(new Error(`owafVerify: failed to load ${url.pathname}`));
@@ -51,7 +82,7 @@ function inject(w: VerifyWindow, src: string): Promise<OwafVerifyApi> {
       delete w[onload];
       settle();
     };
-    url.searchParams.set('render', 'explicit');
+    if (explicit) url.searchParams.set('render', 'explicit');
     url.searchParams.set('onload', onload);
     const script = document.createElement('script');
     script.src = url.href;
