@@ -3,6 +3,27 @@
 All notable changes to this repository. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 packages follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- In-context checks (`challengejs/inline.src.js`, served as `/__waf/challenge/v1/inline.js`): when the edge checks a
+  page's data request (`fetch` or XHR), it answers `403` with `OpenWAF-Mitigated: challenge` and the challenge as
+  JSON; the helper shows the verification box where the content would go, solves it at `/__waf/verify`
+  (`"inline": true`) and repeats the request. API on `window.owafVerify`: `fetch`, `challenge`, `challengeOf`,
+  `parseChallenge`.
+- React and Vue: `useVerifyFetch()` and `<VerifyInline>`, plus `createVerifyFetch`, `checkOf` and `loadInline`;
+  `inline.js` is loaded only when the first check arrives.
+- Protocol §10 «In-context checks» (answer, solve, the escalation to the verification box as JSON, `inline.js`, retry
+  rules and limits) and §11 «Risk header» (`OpenWAF-Risk: level=…, score=…, pass=?0|?1` sent to the origin).
+- Example `examples/infinite-feed/`: an infinite feed with in-context checks that shows the session risk it receives.
+
+### Changed
+
+- The verification box (states, texts, palette, activation rule, accessibility, brand) moved from `widget.src.js` to
+  `challengejs/ui.js`, shared by `widget.js` and `inline.js`.
+- Gzip budget per asset: 9 KiB (was 8 KiB).
+
 ## [0.1.0] - 2026-10-29
 
 ### Added
