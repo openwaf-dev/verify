@@ -52,8 +52,9 @@ Locally, without the edge, the feed loads but nothing is ever checked and the ri
 ## Turn on session risk
 
 Session risk is the zone setting `challenge.session` (off by default). In `log` the edge only sends `OpenWAF-Risk`;
-in `enforce` it also checks the data requests of risky sessions under `paths`, with growing friction (a proof of
-work, then the verification box, then a block for sessions that keep being checked at the top level).
+in `enforce` it also checks the requests of risky sessions under `paths` (there every request counts, whatever its
+headers say), with growing friction (a proof of work, then the verification box, then a block for sessions that keep
+being checked at the top level or keep needing the box after solving it).
 
 ```sh
 openwaf-cloud ctl zones set example.com challenge.session.mode=log challenge.session.paths=/api/feed \

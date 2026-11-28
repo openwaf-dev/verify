@@ -244,6 +244,11 @@ session risk, §11) **and** it is a data request: not a navigation, not `HEAD` n
 fetch): an API client keeps its `429` with `Retry-After`. Navigations get the interstitial; `no-cors` subresources and
 other clients get the server's usual answer.
 
+Session risk (§11) is stricter on the paths a site names for it: there every request but `HEAD` and `OPTIONS` is a
+data request, whatever its `Sec-Fetch-*` and `Accept` say (a client chooses them), and a navigation gets the check as
+the interstitial (§5). A request with `Sec-Fetch-Site: cross-site` counts for no session (another site's page can make
+a browser send it) and, without a pass, MAY get the check.
+
 ### 10.2 Answer
 
 ```http
@@ -329,9 +334,15 @@ An RFC 8941 dictionary:
 | `score` | integer 0–100 | The session's score. Not a stable scale: compare levels. |
 | `pass` | boolean | `?1` when the request carries a valid pass cookie. |
 
-The server removes any `OpenWAF-Risk` header a client sends, on every site, so an origin that only accepts traffic
-from the server can trust it. Sites without session risk never receive it; an origin MUST treat its absence as
-unknown. An origin that varies a response on it SHOULD mark the response `Cache-Control: private`.
+The server removes any `OpenWAF-Risk` header a client sends, on every site, also spelt with underscores
+(`OpenWAF_Risk`, which CGI-style servers read as the same header), and a client's `Connection` header cannot make it
+drop its own; so an origin that only accepts traffic from the server can trust it. Sites without session risk never
+receive it; an origin MUST treat its absence as unknown. An origin that varies a response on it SHOULD mark the
+response `Cache-Control: private`.
 
 How the score is computed is the server's and is not specified here. In enforce mode the server MAY answer a data
-request of a risky session with an in-context check (§10, `reason` `session`) or a block.
+request of a risky session with an in-context check (§10, `reason` `session`) or a block. A session is bound to the
+client's network and, with a valid pass, to the device the pass is bound to: a client with a pass does not start a new
+session by changing its `User-Agent` or adding device cookies. A solve of a challenge that is neither the session's
+check nor interactive does not replace the verification box the session was asked for, and in enforce mode every
+solve needs the deployment's extension answer (§6).

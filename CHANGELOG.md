@@ -15,7 +15,9 @@ packages follow [Semantic Versioning](https://semver.org/).
 - React and Vue: `useVerifyFetch()` and `<VerifyInline>`, plus `createVerifyFetch`, `checkOf` and `loadInline`;
   `inline.js` is loaded only when the first check arrives.
 - Protocol §10 «In-context checks» (answer, solve, the escalation to the verification box as JSON, `inline.js`, retry
-  rules and limits) and §11 «Risk header» (`OpenWAF-Risk: level=…, score=…, pass=?0|?1` sent to the origin).
+  rules and limits) and §11 «Risk header» (`OpenWAF-Risk: level=…, score=…, pass=?0|?1` sent to the origin), with
+  what session risk counts as a data request on the paths a site names, cross-site requests, the session of a client
+  with a pass, and the server dropping `OpenWAF_Risk` and ignoring a client's `Connection` for it.
 - Example `examples/infinite-feed/`: an infinite feed with in-context checks that shows the session risk it receives.
 
 ### Changed
