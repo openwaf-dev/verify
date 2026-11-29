@@ -246,8 +246,9 @@ other clients get the server's usual answer.
 
 Session risk (§11) is stricter on the paths a site names for it: there every request but `HEAD` and `OPTIONS` is a
 data request, whatever its `Sec-Fetch-*` and `Accept` say (a client chooses them), and a navigation gets the check as
-the interstitial (§5). A request with `Sec-Fetch-Site: cross-site` counts for no session (another site's page can make
-a browser send it) and, without a pass, MAY get the check.
+the interstitial (§5). A request with `Sec-Fetch-Site: cross-site` and no pass counts for no session (another site's
+page can make a browser send it) and MAY get the check. A request with a pass counts for its session whatever
+`Sec-Fetch-Site` says: the pass names the session, so a client cannot hide its requests by claiming cross-site.
 
 ### 10.2 Answer
 
