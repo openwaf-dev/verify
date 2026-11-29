@@ -260,7 +260,7 @@ OpenWAF-Mitigated: challenge
 X-Robots-Tag: noindex
 
 {"error":"challenge_required","message":"…","reason":"under_attack","challenge":"…","q":4,"d":10,
- "exp":1795632625476,"ak":[…],"id":"fa4bf5c1b99d02ab","interactive":false,"color":"#0b5fff",
+ "exp":1795632625476,"id":"fa4bf5c1b99d02ab","interactive":false,"color":"#0b5fff",
  "verify":"/__waf/verify","script":"/__waf/challenge/v1/inline.js?v=…"}
 ```
 
@@ -274,12 +274,13 @@ status and header without a `challenge` field is a refusal that cannot be solved
 | `message` | string | Optional. A sentence for logs. |
 | `reason` | string | What asked for it: `under_attack`, `gate`, `rate_rule`, `ai_agents`, `pipeline`, `crawler` or `session`. |
 | `challenge`, `q`, `d`, `exp` | | As in §3.1; the challenge is of the interstitial's kind (single use, bound to the host and the client's network, §4). |
-| `ak` | number[] | Opaque input of the deployment's extension (§6) for this challenge. |
 | `id` | string | Support ID of the challenge (16 hex characters). |
 | `interactive` | boolean | The verification box is required from the start; the solve MUST carry `interaction`. |
 | `color`, `brand`, `pat` | | As in §3.1. |
 | `verify` | string | Where the solve is posted: `/__waf/verify`. |
 | `script` | string | The helper's URL: `/__waf/challenge/v1/inline.js?v=<version>`. |
+
+A deployment MAY add fields for its own client extension (§6); clients MUST ignore fields they do not know and the helper passes them on unchanged.
 
 Clients MUST ignore fields they do not know. When the server's policy refuses the client instead, the answer is
 `403` with `OpenWAF-Mitigated: block` and `{"error":"blocked"}`.

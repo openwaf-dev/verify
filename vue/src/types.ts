@@ -45,7 +45,6 @@ export interface VerifyCheck {
   q: number;
   d: number;
   exp: number;
-  ak?: number[] | null;
   /** Support ID of the check. */
   id: string;
   /** The verification box is asked from the start. */
@@ -54,6 +53,8 @@ export interface VerifyCheck {
   brand?: unknown;
   pat?: boolean;
   verify: string;
+  /** Fields a deployment adds for its own client extension (protocol §6); passed on unchanged. */
+  [extension: string]: unknown;
   script: string;
 }
 
