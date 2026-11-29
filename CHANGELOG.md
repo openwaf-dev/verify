@@ -25,6 +25,15 @@ packages follow [Semantic Versioning](https://semver.org/).
 - The verification box (states, texts, palette, activation rule, accessibility, brand) moved from `widget.src.js` to
   `challengejs/ui.js`, shared by `widget.js` and `inline.js`.
 - Gzip budget per asset: 9 KiB (was 8 KiB).
+- The live tests (Go `TestLive*`, Node, PHP, and the React and Vue widget tests) are manual: they run only with
+  `OPENWAF_VERIFY_LIVE=1`, and CI no longer runs them. Since 2026-11-01 the edge accepts the test sitekeys on
+  development names only, so the widget tests, which use `developers.openwaf.dev`, fail against it.
+
+### Fixed
+
+- `inline.js`: `onPass` is no longer called when the repeated request gets a block (`403` with
+  `OpenWAF-Mitigated: block`), a `429` or a `5xx`.
+- The floating in-context box (no `target`) fits 360 and 320 px wide screens (`border-box`, at most `100vw - 16px`).
 
 ## [0.1.0] - 2026-10-29
 

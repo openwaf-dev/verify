@@ -14,7 +14,8 @@
 //                                   the check answer itself when the browser keeps being asked after two solves, or
 //                                   with a block). options: target (element, selector or function(info) → element;
 //                                   default a box fixed at the bottom of the viewport), theme, language, accent,
-//                                   onChallenge(info), onPass().
+//                                   onChallenge(info), onPass() (the repeated request got through the edge: never
+//                                   with a block, a 429 or a 5xx).
 //   challenge(target, info, opts?)  shows and solves a check you detected yourself (XHR, axios); resolves when the
 //                                   request should be repeated: after a solve, or when the person asks to retry
 //                                   after a failure (the repeated request brings a new challenge).
@@ -189,8 +190,10 @@ async function verifyFetch(input, init, opts) {
       }
     }
     info = await challengeOf(res);
-    if (!info) callback(opts.onPass);
-    else if (passes >= MAX_PASSES) break;
+    if (!info) {
+      // Through the edge (the origin's answer, a 404 too); a block, a rate limit or a server error is no pass.
+      if (res.status !== 429 && res.status < 500 && String(res.headers.get('OpenWAF-Mitigated') || '').toLowerCase() !== 'block') callback(opts.onPass);
+    } else if (passes >= MAX_PASSES) break;
   }
   return res;
 }

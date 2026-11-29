@@ -30,16 +30,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Minimum version declared in go.mod.
-          - go: "1.24.x"
-            live: "0"
-          # Latest release; also runs the live tests against
-          # dash.openwaf.dev with the public test secrets.
-          - go: stable
-            live: "1"
-    env:
-      OPENWAF_VERIFY_LIVE: ${{ matrix.live }}
+        # Minimum version declared in go.mod, and the latest release. The live
+        # tests (TestLive*) are manual: OPENWAF_VERIFY_LIVE=1 go test ./siteverify/
+        go: ["1.24.x", stable]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

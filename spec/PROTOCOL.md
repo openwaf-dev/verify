@@ -301,7 +301,7 @@ checks of data requests to its own host.
 
 | Member | |
 |---|---|
-| `fetch(input, init?, options?)` | `fetch` that handles in-context checks: shows the box, solves, repeats the request and resolves with the repeated request's response. `options`: `target` (element, selector or function of the check returning an element; default a box fixed at the bottom of the viewport), `theme`, `language`, `accent`, `onChallenge(check)`, `onPass()`. |
+| `fetch(input, init?, options?)` | `fetch` that handles in-context checks: shows the box, solves, repeats the request and resolves with the repeated request's response. `options`: `target` (element, selector or function of the check returning an element; default a box fixed at the bottom of the viewport), `theme`, `language`, `accent`, `onChallenge(check)`, `onPass()` (the repeated request got through the edge: never after a `403` with `OpenWAF-Mitigated: block`, a `429` or a `5xx`). |
 | `challenge(target, check, options?)` | Shows and solves a check the caller detected; resolves `'passed'` after a solve, or `'retry'` when the person asks for another try after a failure. The caller repeats the request in both cases. |
 | `challengeOf(response)` | Promise of the check of a `fetch` `Response`, or `null`. |
 | `parseChallenge(status, mitigated, body)` | The check from a status, the `OpenWAF-Mitigated` value and the body (text or parsed JSON), or `null`. |

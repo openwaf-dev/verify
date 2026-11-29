@@ -14,14 +14,14 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Live calls against the public control plane with the public test secrets
- * only. Skip with OPENWAF_VERIFY_LIVE=0.
+ * only. Manual: they run only with OPENWAF_VERIFY_LIVE=1 (CI does not set it).
  */
 final class LiveTest extends TestCase
 {
     protected function setUp(): void
     {
-        if (getenv('OPENWAF_VERIFY_LIVE') === '0') {
-            self::markTestSkipped('OPENWAF_VERIFY_LIVE=0');
+        if (getenv('OPENWAF_VERIFY_LIVE') !== '1') {
+            self::markTestSkipped('live test: set OPENWAF_VERIFY_LIVE=1 to run it');
         }
     }
 
