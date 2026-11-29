@@ -138,7 +138,7 @@ Test keys work on every host and never spend anything.
 npm ci
 npm run typecheck
 npm run build
-npm test          # includes live tests with test secrets; OPENWAF_VERIFY_LIVE=0 skips them
+npm test          # live tests (test secrets) run only with OPENWAF_VERIFY_LIVE=1
 ```
 
 ## License

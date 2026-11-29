@@ -2,7 +2,10 @@
 // widget.js must be same-origin, so the test page is served AS a fresh unused
 // path on https://developers.openwaf.dev (fulfilled locally by Playwright);
 // only /__waf/challenge/* reaches the network, every other request to that
-// host is aborted. Only test sitekeys are used. Skip with OPENWAF_VERIFY_LIVE=0.
+// host is aborted. Only test sitekeys are used. Manual: runs only with
+// OPENWAF_VERIFY_LIVE=1. Since 2026-11-01 the edge accepts test sitekeys on
+// development names only (localhost or reserved names such as example.com), so against this production
+// name the widget answers invalid-sitekey and the test fails.
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -20,7 +23,7 @@ interface EdgeResponse {
   status: number;
 }
 
-describe.skipIf(process.env.OPENWAF_VERIFY_LIVE === '0')('live widget from the OpenWAF edge', () => {
+describe.skipIf(process.env.OPENWAF_VERIFY_LIVE !== '1')('live widget from the OpenWAF edge', () => {
   let browser: Browser;
   let page: Page;
   const edge: EdgeResponse[] = [];

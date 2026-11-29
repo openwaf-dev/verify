@@ -169,7 +169,7 @@ These keys work on every host with OpenWAF Verify and on both siteverify endpoin
 go test -race -count=1 ./siteverify/...
 ```
 
-The unit tests run against a local mock server. The live tests (`TestLive*`) call `https://dash.openwaf.dev/v1/challenge/siteverify` with the test secrets; set `OPENWAF_VERIFY_LIVE=0` to skip them.
+The unit tests run against a local mock server. The live tests (`TestLive*`) call `https://dash.openwaf.dev/v1/challenge/siteverify` with the test secrets; they are manual and run only with `OPENWAF_VERIFY_LIVE=1`.
 
 ## Licence
 

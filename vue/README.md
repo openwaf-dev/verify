@@ -185,10 +185,10 @@ The first `<Verify>` adds one `<script src="/__waf/challenge/v1/widget.js?render
 npm ci
 npm test                         # unit tests (Vitest + jsdom)
 npx playwright install chromium
-npm run test:live                # builds dist/, runs the real widget from the OpenWAF edge in Chromium
+OPENWAF_VERIFY_LIVE=1 npm run test:live   # manual: builds dist/, runs the real widget from the OpenWAF edge in Chromium
 ```
 
-The live test serves its page as an unused path of `https://developers.openwaf.dev` inside Playwright (no real page is requested; only `/__waf/challenge/*` reaches the network) and uses test keys only. Set `OPENWAF_VERIFY_LIVE=0` to skip it.
+The live test serves its page as an unused path of `https://developers.openwaf.dev` inside Playwright (no real page is requested; only `/__waf/challenge/*` reaches the network) and uses test keys only. It is manual and not part of CI: it runs only with `OPENWAF_VERIFY_LIVE=1`. Since 2026-11-01 the edge accepts the test sitekeys on development names only (localhost or reserved names such as `example.com`), so against that production name it currently fails with `invalid-sitekey`.
 
 ## License
 

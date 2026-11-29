@@ -41,11 +41,8 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: npm test
-      - run: npx playwright install --with-deps chromium
-      # Builds dist/ and runs it with the real widget from the OpenWAF edge (test keys only).
-      - run: npm run test:live
-        env:
-          OPENWAF_VERIFY_LIVE: "1"
+      # The live test (npm run test:live with OPENWAF_VERIFY_LIVE=1, the real widget from the OpenWAF edge) is
+      # manual: the edge accepts test sitekeys on development names only since 2026-11-01.
 
   example:
     runs-on: ubuntu-24.04

@@ -183,4 +183,4 @@ vendor/bin/phpunit -c php/phpunit.xml.dist
 
 The unit suite runs both transports against a local `php -S` mock server. The
 live suite calls `https://dash.openwaf.dev` with the public test secrets only;
-skip it with `OPENWAF_VERIFY_LIVE=0`.
+it is manual and runs only with `OPENWAF_VERIFY_LIVE=1`.

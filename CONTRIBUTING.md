@@ -21,8 +21,9 @@ Thanks for helping. Issues and pull requests are welcome in English or Spanish.
 | `react/`, `vue/` | see each package's README |
 | everything | `scripts/leak-guard.sh` |
 
-Tests that call the live siteverify endpoint use only the public test keys; set `OPENWAF_VERIFY_LIVE=0` to skip
-them offline.
+Tests that call the live OpenWAF services use only the public test keys and are manual: they run only with
+`OPENWAF_VERIFY_LIVE=1`, and CI does not run them. The live widget tests of `react/` and `vue/` currently fail: since
+2026-11-01 the edge accepts test sitekeys on development names only, and they use `developers.openwaf.dev`.
 
 ## How changes ship
 

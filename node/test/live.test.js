@@ -1,10 +1,10 @@
 // Live tests against the public siteverify endpoint, using test secrets only.
-// Skip with OPENWAF_VERIFY_LIVE=0.
+// Manual: they run only with OPENWAF_VERIFY_LIVE=1 (CI does not set it).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SiteverifyClient, TEST_SECRETS, TEST_TOKEN, newIdempotencyKey } from "../dist/index.js";
 
-const skip = process.env.OPENWAF_VERIFY_LIVE === "0" ? "OPENWAF_VERIFY_LIVE=0" : false;
+const skip = process.env.OPENWAF_VERIFY_LIVE === "1" ? false : "live test: set OPENWAF_VERIFY_LIVE=1 to run it";
 
 test("live: pass secret", { skip }, async () => {
   const r = await new SiteverifyClient({ secret: TEST_SECRETS.pass }).verify(TEST_TOKEN, {

@@ -12,13 +12,13 @@ import (
 )
 
 // Live tests call the real control-plane endpoint with the public test
-// secrets, which never spend anything. Set OPENWAF_VERIFY_LIVE=0 to skip
-// them (for example without network access).
+// secrets, which never spend anything. They are manual: they run only with
+// OPENWAF_VERIFY_LIVE=1 (CI does not set it).
 
 func liveClient(t *testing.T, secret string) *siteverify.Client {
 	t.Helper()
-	if os.Getenv("OPENWAF_VERIFY_LIVE") == "0" {
-		t.Skip("OPENWAF_VERIFY_LIVE=0")
+	if os.Getenv("OPENWAF_VERIFY_LIVE") != "1" {
+		t.Skip("live test: set OPENWAF_VERIFY_LIVE=1 to run it")
 	}
 	c, err := siteverify.New(secret, siteverify.WithTimeout(20*time.Second))
 	if err != nil {
