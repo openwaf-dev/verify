@@ -9,25 +9,26 @@ servidores de OpenWAF:
 
 | Ruta | Qué es |
 |---|---|
-| [`challengejs/`](challengejs/) | El widget del navegador, el Web Worker de la prueba de trabajo, la plantilla de la página intersticial y sus CSS, tal como el borde los sirve en `/__waf/challenge/v1/`. |
-| [`spec/PROTOCOL.md`](spec/PROTOCOL.md) | El protocolo (en inglés): endpoints, prueba de trabajo, intersticial, token, siteverify, códigos de error y claves de prueba. |
+| [`challengejs/`](challengejs/) | El widget del navegador, la comprobación en contexto (`inline.js`: la casilla de verificación donde iba el siguiente contenido de un feed), el Web Worker de la prueba de trabajo, la plantilla de la página intersticial y sus CSS, tal como el borde los sirve en `/__waf/challenge/v1/`. |
+| [`spec/PROTOCOL.md`](spec/PROTOCOL.md) | El protocolo (en inglés): endpoints, prueba de trabajo, intersticial, comprobaciones en contexto, la cabecera `OpenWAF-Risk`, token, siteverify, códigos de error y claves de prueba. |
 | [`siteverify/`](siteverify/) | Cliente de siteverify en Go (`github.com/openwaf-dev/verify/siteverify`). |
 | [`node/`](node/) | Cliente de siteverify en Node.js / TypeScript (`@openwaf/verify`). |
 | [`php/`](php/) | Cliente de siteverify en PHP (`openwaf/verify`). |
-| [`react/`](react/) | Componente de React (`@openwaf/verify-react`). |
-| [`vue/`](vue/) | Componente de Vue 3 (`@openwaf/verify-vue`). |
-| [`examples/`](examples/) | Ejemplos pequeños que funcionan, uno por pieza. |
+| [`react/`](react/) | Componente de React y comprobaciones en contexto (`@openwaf/verify-react`). |
+| [`vue/`](vue/) | Componente de Vue 3 y comprobaciones en contexto (`@openwaf/verify-vue`). |
+| [`examples/`](examples/) | Ejemplos pequeños que funcionan, uno por pieza, y un feed infinito con comprobaciones en contexto ([`examples/infinite-feed/`](examples/infinite-feed/)). |
 
-Documentación del producto: [developers.openwaf.dev/es/waf/verify-widget/](https://developers.openwaf.dev/es/waf/verify-widget/)
-y [la página de código abierto](https://developers.openwaf.dev/es/waf/verify-open-source/).
+Documentación del producto: [developers.openwaf.dev/es/waf/verify-widget/](https://developers.openwaf.dev/es/waf/verify-widget/),
+[Verify en contexto](https://developers.openwaf.dev/es/waf/verify-in-context/) y
+[la página de código abierto](https://developers.openwaf.dev/es/waf/verify-open-source/).
 
 ## Qué es abierto y qué no
 
 Abierto, aquí: todo el código que reciben los navegadores de tus visitantes y todo el que ejecutan tus servidores para
 comprobar un token.
 
-Fuera de aquí: la parte del servidor que decide si una resolución se acepta (la puntuación de riesgo y sus señales,
-la reputación de red, el propio borde) y un módulo de extensión con comprobaciones de sí o no dentro
+Fuera de aquí: la parte del servidor que decide si una resolución se acepta (la puntuación de riesgo, el riesgo por
+sesión y sus señales, la reputación de red, el propio borde) y un módulo de extensión con comprobaciones de sí o no dentro
 de la página, que el servicio de OpenWAF compila dentro del widget. Ese módulo no lee canvas, WebGL, audio, fuentes ni
 client hints de alta entropía, no pone cookies, no hace peticiones y añade un número entero a la petición de
 resolución. La detección publicada se esquiva enseguida, así que se queda cerrada; lo que se ejecuta en el navegador
@@ -87,6 +88,23 @@ Los tarballs de npm van adjuntos a cada [versión](https://github.com/openwaf-de
 
 Cambia las claves de prueba por la clave de sitio y el secreto de tu widget (panel: **Seguridad → Verificación →
 Widgets**).
+
+## Comprobaciones dentro de un feed
+
+Cuando el borde quiere comprobar una petición de datos de tu página (`fetch` o XHR: la siguiente página de un feed),
+responde `403` con `OpenWAF-Mitigated: challenge` y el reto en JSON. `inline.js` muestra la casilla de verificación
+donde iba el contenido, la resuelve y repite la petición:
+
+```html
+<script src="/__waf/challenge/v1/inline.js" defer></script>
+```
+
+```js
+const res = await owafVerify.fetch("/api/feed?cursor=20", {}, { target: "#feed-check" });
+```
+
+React y Vue traen `useVerifyFetch()` y `<VerifyInline>`. Protocolo: [§10](spec/PROTOCOL.md#10-in-context-checks);
+una página que funciona: [`examples/infinite-feed/`](examples/infinite-feed/).
 
 ## Compilar el cliente
 

@@ -1,5 +1,5 @@
 // Package challengejs embeds the OpenWAF Verify browser assets the edge serves under /__waf/challenge/v1/:
-// widget.min.js, worker.min.js and widget.min.css with their precompressed gzip and brotli variants of the same bytes,
+// widget.min.js, inline.min.js, worker.min.js and widget.min.css with their precompressed gzip and brotli variants of the same bytes,
 // interstitial.min.css, which the interstitial page inlines (built by build.mjs from widget.src.js, worker.src.js,
 // pow.js, the extension, widget.css and interstitial.css), and the interstitial page template, interstitial.html.
 package challengejs
@@ -28,6 +28,18 @@ var WorkerGzip []byte
 
 //go:embed worker.min.js.br
 var WorkerBrotli []byte
+
+// Inline is inline.min.js (the in-context check helper: the verification box in place of the content a data
+// request did not get, spec/PROTOCOL.md §10).
+//
+//go:embed inline.min.js
+var Inline []byte
+
+//go:embed inline.min.js.gz
+var InlineGzip []byte
+
+//go:embed inline.min.js.br
+var InlineBrotli []byte
 
 // Style is widget.min.css.
 //

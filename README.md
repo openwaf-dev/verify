@@ -8,24 +8,25 @@ OpenWAF Verify is a proof-of-work check for forms and API calls, served first pa
 
 | Path | What |
 |---|---|
-| [`challengejs/`](challengejs/) | The browser widget, the proof-of-work Web Worker, the interstitial page template and their CSS, as the edge serves them under `/__waf/challenge/v1/`. |
-| [`spec/PROTOCOL.md`](spec/PROTOCOL.md) | The protocol: endpoints, proof of work, interstitial, token, siteverify, error codes and test keys. |
+| [`challengejs/`](challengejs/) | The browser widget, the in-context check (`inline.js`: the verification box where a feed's next content would go), the proof-of-work Web Worker, the interstitial page template and their CSS, as the edge serves them under `/__waf/challenge/v1/`. |
+| [`spec/PROTOCOL.md`](spec/PROTOCOL.md) | The protocol: endpoints, proof of work, interstitial, in-context checks, the `OpenWAF-Risk` header, token, siteverify, error codes and test keys. |
 | [`siteverify/`](siteverify/) | Go siteverify client (`github.com/openwaf-dev/verify/siteverify`). |
 | [`node/`](node/) | Node.js / TypeScript siteverify client (`@openwaf/verify`). |
 | [`php/`](php/) | PHP siteverify client (`openwaf/verify`). |
-| [`react/`](react/) | React component (`@openwaf/verify-react`). |
-| [`vue/`](vue/) | Vue 3 component (`@openwaf/verify-vue`). |
-| [`examples/`](examples/) | Small working examples for each of them. |
+| [`react/`](react/) | React component and in-context checks (`@openwaf/verify-react`). |
+| [`vue/`](vue/) | Vue 3 component and in-context checks (`@openwaf/verify-vue`). |
+| [`examples/`](examples/) | Small working examples for each of them, and an infinite feed with in-context checks ([`examples/infinite-feed/`](examples/infinite-feed/)). |
 
-Product documentation: [developers.openwaf.dev/waf/verify-widget/](https://developers.openwaf.dev/waf/verify-widget/)
-and [the open-source page](https://developers.openwaf.dev/waf/verify-open-source/).
+Product documentation: [developers.openwaf.dev/waf/verify-widget/](https://developers.openwaf.dev/waf/verify-widget/),
+[Verify in context](https://developers.openwaf.dev/waf/verify-in-context/) and
+[the open-source page](https://developers.openwaf.dev/waf/verify-open-source/).
 
 ## What is open and what is not
 
 Open, here: all the code your visitors' browsers receive and all the code your servers run to check a token.
 
-Not here: the server side that decides whether a solve is accepted (risk scoring and its signals, network
-reputation, the edge itself), and one extension module of in-page yes/no checks that the OpenWAF service builds
+Not here: the server side that decides whether a solve is accepted (risk scoring, session risk and their signals,
+network reputation, the edge itself), and one extension module of in-page yes/no checks that the OpenWAF service builds
 into the widget. That module reads no canvas, WebGL, audio, fonts or high-entropy client hints, sets no cookie, makes
 no request and adds one integer to the solve request. Published detection gets bypassed quickly, so it stays closed;
 what runs in your visitors' browsers should be readable, so the rest is open. Because of that module, the bundle the
@@ -82,6 +83,23 @@ in `SHA256SUMS`.
 3. In React: `<Verify siteKey="owk_test_pass" onSuccess={setToken} />` from `@openwaf/verify-react`.
 
 Replace the test keys with your widget's site key and secret (dashboard: **Security → Verification → Widgets**).
+
+## Checks inside a feed
+
+When the edge wants to check a data request of your page (`fetch` or XHR: the next page of a feed), it answers
+`403` with `OpenWAF-Mitigated: challenge` and the challenge as JSON. `inline.js` shows the verification box where the
+content would go, solves it and repeats the request:
+
+```html
+<script src="/__waf/challenge/v1/inline.js" defer></script>
+```
+
+```js
+const res = await owafVerify.fetch("/api/feed?cursor=20", {}, { target: "#feed-check" });
+```
+
+React and Vue have `useVerifyFetch()` and `<VerifyInline>`. Protocol: [§10](spec/PROTOCOL.md#10-in-context-checks);
+a runnable page: [`examples/infinite-feed/`](examples/infinite-feed/).
 
 ## Building the client
 

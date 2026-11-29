@@ -1,8 +1,9 @@
 # OpenWAF Verify protocol, version 1
 
 This document describes what a browser and a site's server exchange with OpenWAF Verify: the widget's endpoints,
-the proof of work, the interstitial page, the token and siteverify. It is the contract the code in this repository
-implements. The OpenWAF edge is the reference server; it is not part of this repository.
+the proof of work, the interstitial page, the in-context checks of a page's data requests, the risk header sent to
+the origin, the token and siteverify. It is the contract the code in this repository implements. The OpenWAF edge is
+the reference server; it is not part of this repository.
 
 Key words: MUST, SHOULD and MAY as in RFC 2119.
 
@@ -29,12 +30,15 @@ There is no third-party script, frame, cookie or request, and the widget works u
 | Path | What |
 |---|---|
 | `/__waf/challenge/v1/widget.js` | The widget (`challengejs/widget.src.js`). Query: `render=explicit` disables auto-rendering, `onload=<global function name>` is called when the API is ready. |
+| `/__waf/challenge/v1/inline.js` | The in-context check helper (`challengejs/inline.src.js`, §10). Query: `onload=<global function name>` is called when the API is ready. |
 | `/__waf/challenge/v1/worker.js?v=<version>` | The proof-of-work Web Worker (`challengejs/worker.src.js`). The interstitial also loads it as a classic script. |
 | `/__waf/challenge/v1/widget.css?v=<version>` | The widget's stylesheet. |
 | `/__waf/challenge/v1/brand/<sha256>.svg\|.png` | A site's brand logo or icon (immutable). |
 
 `<version>` is the first 10 hex characters of the SHA-256 of the asset's bytes. The edge serves gzip and brotli
-variants of the same bytes.
+variants of the same bytes. `widget.js` and `inline.js` share the verification box, its texts, palette, activation
+rule and brand column (`challengejs/ui.js`), bundled into each by `challengejs/build.mjs`; both reference `worker.js`
+and `widget.css` by version.
 
 ## 3. Widget endpoints
 
@@ -136,22 +140,25 @@ answers the HTML request with the interstitial page (`challengejs/interstitial.h
 
 ```
 POST /__waf/verify
-{"challenge": "…", "solutions": ["…"], "interaction": {…}, "pt": "…"}
+{"challenge": "…", "solutions": ["…"], "interaction": {…}, "pt": "…", "inline": true}
 ```
 
-(`interaction` only when the page showed the verification box, `pt` as in §3.3, plus extension fields, §6.)
+(`interaction` only when the page showed the verification box, `pt` as in §3.3, `inline` only for an in-context
+check (§10), plus extension fields, §6.)
 Answers: `{"ok": true}` with the pass cookie `__waf_pass` (then the page reloads); `{"ok": false, "interactive": true,
 "challenge": …, "id": …, "page": "<html>"}` when the server wants the verification box for this navigation: the page replaces itself with
 `page`, the same interstitial with a new challenge and the box; or `{"ok": false, "error": <code>}` with
 `bad-request`, `invalid`, `expired`, `replayed`, `solution`, `elsewhere` or `interaction-required`; `403` when refused
 by the server's policy. The page works without third-party resources, announces each state in a polite live region,
-respects reduced motion, and explains in `<noscript>` that JavaScript is needed.
+respects reduced motion, and explains in `<noscript>` that JavaScript is needed. With `"inline": true` the escalation
+carries no `page`: it is `{"ok": false, "interactive": true, …}` with the challenge fields of an in-context check
+(§10.2, without `error`, `message` and `reason`), which the helper shows as the verification box in place.
 
 ## 6. Extension point
 
-The client code in this repository is complete and works on its own. A deployment MAY build the widget and the
-worker with an extension module (`challengejs/ext.js` documents its shape; `node challengejs/build.mjs --ext <file>`)
-and fill the interstitial's empty `ext-*` template blocks, to add fields to the solve and verify bodies.
+The client code in this repository is complete and works on its own. A deployment MAY build the widget, `inline.js`
+and the worker with an extension module (`challengejs/ext.js` documents its shape; `node challengejs/build.mjs --ext
+<file>`) and fill the interstitial's empty `ext-*` template blocks, to add fields to the solve and verify bodies.
 
 The OpenWAF service does this: the widget and page it serves are this code plus one closed extension module of
 in-page yes/no checks about the browser's own consistency. It reads no canvas, WebGL, audio, fonts or high-entropy
@@ -219,3 +226,125 @@ format with an unreadable token answers `invalid-input-response`.
 
 A server SHOULD check `success`, then that `hostname` and `action` are the expected ones. The libraries in this
 repository add the client-side codes `hostname-mismatch` and `action-mismatch` for that.
+
+## 10. In-context checks
+
+A page's script cannot show the interstitial (§5): the answer reaches the script, not the window. When the edge
+wants to check a **data request** of a page (the next page of a feed fetched by script), it answers with the
+interstitial's own challenge as JSON, and the page's helper shows the verification box where the content that did not
+arrive would have gone, solves it at `/__waf/verify`, which sets the pass, and repeats the request.
+
+### 10.1 When
+
+A request gets an in-context check instead of its usual answer when the server wants to challenge it (the site is
+under attack, a gate, a rate rule or a crawler policy with a challenge action, the server's request scoring, or the
+session risk, §11) **and** it is a data request: not a navigation, not `HEAD` nor `OPTIONS`, and either
+`Sec-Fetch-Mode` `cors` or `same-origin` with an empty or absent `Sec-Fetch-Dest`, or, without `Sec-Fetch-Mode`, an
+`Accept` that contains `json`. A rate rule asks for the check only when `Sec-Fetch-Mode` is present (a browser's
+fetch): an API client keeps its `429` with `Retry-After`. Navigations get the interstitial; `no-cors` subresources and
+other clients get the server's usual answer.
+
+Session risk (§11) is stricter on the paths a site names for it: there every request but `HEAD` and `OPTIONS` is a
+data request, whatever its `Sec-Fetch-*` and `Accept` say (a client chooses them), and a navigation gets the check as
+the interstitial (§5). A request with `Sec-Fetch-Site: cross-site` and no pass counts for no session (another site's
+page can make a browser send it) and MAY get the check. A request with a pass counts for its session whatever
+`Sec-Fetch-Site` says: the pass names the session, so a client cannot hide its requests by claiming cross-site.
+
+### 10.2 Answer
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+Cache-Control: no-store
+OpenWAF-Mitigated: challenge
+X-Robots-Tag: noindex
+
+{"error":"challenge_required","message":"…","reason":"under_attack","challenge":"…","q":4,"d":10,
+ "exp":1795632625476,"id":"fa4bf5c1b99d02ab","interactive":false,"color":"#0b5fff",
+ "verify":"/__waf/verify","script":"/__waf/challenge/v1/inline.js?v=…"}
+```
+
+A response is an in-context check if and only if its status is `403`, its `OpenWAF-Mitigated` header is `challenge`
+(case-insensitive) and its JSON body has a string `challenge`. Clients MUST NOT rely on the status alone. The same
+status and header without a `challenge` field is a refusal that cannot be solved in place.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `error` | string | The code the same answer had before it carried a challenge (`challenge_required`, `verificacion de navegador requerida`, `rate_limited`). |
+| `message` | string | Optional. A sentence for logs. |
+| `reason` | string | What asked for it: `under_attack`, `gate`, `rate_rule`, `ai_agents`, `pipeline`, `crawler` or `session`. |
+| `challenge`, `q`, `d`, `exp` | | As in §3.1; the challenge is of the interstitial's kind (single use, bound to the host and the client's network, §4). |
+| `id` | string | Support ID of the challenge (16 hex characters). |
+| `interactive` | boolean | The verification box is required from the start; the solve MUST carry `interaction`. |
+| `color`, `brand`, `pat` | | As in §3.1. |
+| `verify` | string | Where the solve is posted: `/__waf/verify`. |
+| `script` | string | The helper's URL: `/__waf/challenge/v1/inline.js?v=<version>`. |
+
+A deployment MAY add fields for its own client extension (§6); clients MUST ignore fields they do not know and the helper passes them on unchanged.
+
+Clients MUST ignore fields they do not know. When the server's policy refuses the client instead, the answer is
+`403` with `OpenWAF-Mitigated: block` and `{"error":"blocked"}`.
+
+### 10.3 Solve
+
+The client solves the challenge (§4) and posts it as the interstitial does (§5), with `"inline": true`. Answers:
+`{"ok": true}` with the pass cookie; `{"ok": false, "interactive": true, …}` with the §10.2 fields of a new challenge
+when the server wants the verification box (no `page`); `{"ok": false, "error": <code>}` as in §5; `403` when refused.
+After `{"ok": true}` the client repeats the original request, which now carries the pass.
+
+The check is bound to the host that issued it, and `verify` is relative to that host: a page can only solve the
+checks of data requests to its own host.
+
+### 10.4 `inline.js`
+
+`inline.js` adds to `window.owafVerify` (shared with `widget.js`, whichever loads first):
+
+| Member | |
+|---|---|
+| `fetch(input, init?, options?)` | `fetch` that handles in-context checks: shows the box, solves, repeats the request and resolves with the repeated request's response. `options`: `target` (element, selector or function of the check returning an element; default a box fixed at the bottom of the viewport), `theme`, `language`, `accent`, `onChallenge(check)`, `onPass()`. |
+| `challenge(target, check, options?)` | Shows and solves a check the caller detected; resolves `'passed'` after a solve, or `'retry'` when the person asks for another try after a failure. The caller repeats the request in both cases. |
+| `challengeOf(response)` | Promise of the check of a `fetch` `Response`, or `null`. |
+| `parseChallenge(status, mitigated, body)` | The check from a status, the `OpenWAF-Mitigated` value and the body (text or parsed JSON), or `null`. |
+
+Retry rules of `fetch`: after a failed solve the box offers a retry, which repeats the request to get a new check.
+While one check is shown, other requests that get one wait for it and are then repeated. After two solves in a row
+whose repeated request is still answered with a check (the pass cookie is not kept), `fetch` stops and resolves with
+that answer. A block, or any other answer, is returned as is.
+
+The box is the widget's: a named region under one sentence saying why it is there, each state announced in a polite
+live region, the «Verify you are human» checkbox counting only trusted pointer or keyboard activation, focus moved
+only to the checkbox when it appears and to the retry button after a failed tick, no animation under
+`prefers-reduced-motion`. It works under `Content-Security-Policy: default-src 'self'`.
+
+Limits: the data request must go to the page's host (§10.3); a client that cannot run the helper (a native app that
+asks for JSON) receives the check and cannot solve it.
+
+## 11. Risk header
+
+On a site with session risk, the server scores each visitor session over its requests and sends the level to the
+site's origin on every request it forwards, in the request header:
+
+```
+OpenWAF-Risk: level=high, score=72, pass=?0
+```
+
+An RFC 8941 dictionary:
+
+| Key | Values | Meaning |
+|---|---|---|
+| `level` | token `low`, `medium`, `high` or `critical` | The session's level. The site's risk thresholds (harder, interactive, block; 30, 60 and 90 by default) map the score to `medium`, `high` and `critical`; below the first, `low`. A threshold of 0 disables its level. |
+| `score` | integer 0–100 | The session's score. Not a stable scale: compare levels. |
+| `pass` | boolean | `?1` when the request carries a valid pass cookie. |
+
+The server removes any `OpenWAF-Risk` header a client sends, on every site, also spelt with underscores
+(`OpenWAF_Risk`, which CGI-style servers read as the same header), and a client's `Connection` header cannot make it
+drop its own; so an origin that only accepts traffic from the server can trust it. Sites without session risk never
+receive it; an origin MUST treat its absence as unknown. An origin that varies a response on it SHOULD mark the
+response `Cache-Control: private`.
+
+How the score is computed is the server's and is not specified here. In enforce mode the server MAY answer a data
+request of a risky session with an in-context check (§10, `reason` `session`) or a block. A session is bound to the
+client's network and, with a valid pass, to the device the pass is bound to: a client with a pass does not start a new
+session by changing its `User-Agent` or adding device cookies. A solve of a challenge that is neither the session's
+check nor interactive does not replace the verification box the session was asked for, and in enforce mode every
+solve needs the deployment's extension answer (§6).

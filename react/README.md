@@ -79,6 +79,57 @@ const token = await verify.current!.execute();
 | `isExpired(): boolean` | `true` when there is no valid token. |
 | `remove(): void` | Removes the widget. It comes back when a widget prop changes or the component remounts. |
 
+## In-context checks
+
+When the OpenWAF edge wants to check a data request of your page (a `fetch` for the next page of a feed, a search), it answers `403` with `OpenWAF-Mitigated: challenge` and a JSON check instead of the content. `useVerifyFetch()` gives you a `fetch` that recognises it, shows the verification box where you render `<VerifyInline>`, solves it, gets the pass and repeats the request: your code gets the repeated request's response.
+
+```tsx
+import { useState } from 'react';
+import { useVerifyFetch, VerifyInline } from '@openwaf/verify-react';
+
+export function Feed() {
+  const { fetch, challenge } = useVerifyFetch();
+  const [posts, setPosts] = useState<Post[]>([]);
+
+  async function loadMore() {
+    const res = await fetch(`/api/feed?cursor=${posts.length}`, { headers: { Accept: 'application/json' } });
+    if (!res.ok) return; // a block, or a check two solves did not clear (cookies blocked)
+    const page = await res.json();
+    setPosts((p) => [...p, ...page.items]);
+  }
+
+  return (
+    <>
+      <ol>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ol>
+      <VerifyInline challenge={challenge} />
+      <button onClick={loadMore}>More</button>
+    </>
+  );
+}
+```
+
+`<VerifyInline challenge={challenge} className?>` renders nothing while `challenge` is `null`; put it where the next block of content goes. `inline.js` (`/__waf/challenge/v1/inline.js`, served by the edge on your host) is loaded only when the first check arrives. While one check is shown, other requests through the same `fetch` that get one wait for it and are then repeated. After a failed solve the box offers a retry; after two solves in a row that the repeated request still answers with a check, `fetch` stops and resolves with that answer.
+
+`useVerifyFetch(options)` reads its options once, when the component mounts:
+
+| Option | Type | Default | |
+|---|---|---|---|
+| `scriptSrc` | `string` | `'/__waf/challenge/v1/inline.js'` | URL of `inline.js`. |
+| `fallbackMs` | `number` | `1000` | Milliseconds to wait for a `<VerifyInline>` to take the check before it is shown in a box fixed at the bottom of the viewport. |
+| `theme` | `'auto' \| 'light' \| 'dark'` | `'auto'` | Theme of the box. |
+| `language` | `'auto' \| 'en' \| 'es'` | `'auto'` | Language of the box. |
+| `accent` | `string` | the zone's colour | Accent colour (`#rgb` or `#rrggbb`). |
+
+Lower-level pieces, for other state managers or your own components:
+
+| Export | |
+|---|---|
+| `createVerifyFetch(options, onPending)` | The core of the hook: returns `{ fetch }`; `onPending` gets a `PendingCheck` (`check`, `attach(element)`) when a check needs a place, and `null` once the repeated request answered. |
+| `checkOf(response)` | Promise of the check of a `Response` (`VerifyCheck`), or `null`. |
+| `loadInline(src?)` | Loads `inline.js` once per page and resolves with `window.owafVerify` (`fetch`, `challenge`, `challengeOf`, `parseChallenge`). |
+
+The data request must go to the page's own host: the check is bound to it. See the [protocol](https://github.com/openwaf-dev/verify/blob/main/spec/PROTOCOL.md#10-in-context-checks) and [Verify in context](https://developers.openwaf.dev/waf/verify-in-context/).
+
 ## Server-side check
 
 Tokens start with `v1.`, are valid for 300 seconds and can be checked **once**. Post the token with your secret to siteverify from your backend and accept the request only when `success` is `true` (and, if you set them, `hostname` and `action` are the expected ones):
