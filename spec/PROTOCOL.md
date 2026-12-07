@@ -195,7 +195,7 @@ opaque** and verify it only with siteverify: its payload is not a stable interfa
 The site's server (never the browser) checks a token at either endpoint; the answers are the same and a token spent
 at one is spent at both:
 
-- `POST https://dash.openwaf.dev/v1/challenge/siteverify` (control plane);
+- `POST https://api.openwaf.dev/v1/challenge/siteverify` (control plane);
 - `POST https://<the site's host>/__waf/challenge/siteverify` (through the edge).
 
 Request body `application/x-www-form-urlencoded` or `application/json`, at most 8 KiB:

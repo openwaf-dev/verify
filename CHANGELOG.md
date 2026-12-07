@@ -25,6 +25,10 @@ packages follow [Semantic Versioning](https://semver.org/).
 - The verification box (states, texts, palette, activation rule, accessibility, brand) moved from `widget.src.js` to
   `challengejs/ui.js`, shared by `widget.js` and `inline.js`.
 - Gzip budget per asset: 9 KiB (was 8 KiB).
+- The default siteverify endpoint (Go `DefaultEndpoint`, Node `DEFAULT_ENDPOINT`, PHP `Client::DEFAULT_ENDPOINT`) is
+  `https://api.openwaf.dev/v1/challenge/siteverify`, OpenWAF's API host for servers, which the edge serves without
+  the threat-intelligence feeds (a backend in a cloud whose address a feed lists is never refused there).
+  `https://dash.openwaf.dev/v1/challenge/siteverify` answers the same and keeps working.
 - The live tests (Go `TestLive*`, Node, PHP, and the React and Vue widget tests) are manual: they run only with
   `OPENWAF_VERIFY_LIVE=1`, and CI no longer runs them. Since 2026-11-01 the edge accepts the test sitekeys on
   development names only, so the widget tests, which use `developers.openwaf.dev`, fail against it.

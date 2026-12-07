@@ -9,7 +9,7 @@ import type { Plugin } from 'vite';
 // origin. The test sitekeys work on every host with Verify; a real sitekey
 // needs a host of its own zone.
 const edge = process.env.OPENWAF_EDGE_ORIGIN ?? 'https://developers.openwaf.dev';
-const siteverifyUrl = process.env.OPENWAF_SITEVERIFY_URL ?? 'https://dash.openwaf.dev/v1/challenge/siteverify';
+const siteverifyUrl = process.env.OPENWAF_SITEVERIFY_URL ?? 'https://api.openwaf.dev/v1/challenge/siteverify';
 
 async function readBody(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];

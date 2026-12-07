@@ -35,7 +35,7 @@ final class ClientTest extends TestCase
     public function testDefaults(): void
     {
         $c = new Client(self::SECRET);
-        self::assertSame('https://dash.openwaf.dev/v1/challenge/siteverify', $c->endpoint);
+        self::assertSame('https://api.openwaf.dev/v1/challenge/siteverify', $c->endpoint);
         self::assertSame(10.0, $c->timeout);
         self::assertSame('openwaf-verify-php/' . Client::VERSION, $c->userAgent);
         $transport = (new \ReflectionProperty(Client::class, 'transport'))->getValue($c);

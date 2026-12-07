@@ -135,7 +135,7 @@ The data request must go to the page's own host: the check is bound to it. See t
 Tokens start with `v1.`, are valid for 300 seconds and can be checked **once**. Post the token with your secret to siteverify from your backend and accept the request only when `success` is `true` (and, if you set them, `hostname` and `action` are the expected ones):
 
 ```sh
-curl -X POST https://dash.openwaf.dev/v1/challenge/siteverify \
+curl -X POST https://api.openwaf.dev/v1/challenge/siteverify \
   -d secret=ows_… -d response=v1.…
 ```
 

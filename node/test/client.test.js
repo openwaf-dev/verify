@@ -105,7 +105,7 @@ describe("request encoding", () => {
       },
     });
     const r = await c.verify("v1.tok");
-    assert.equal(seen.url, "https://dash.openwaf.dev/v1/challenge/siteverify");
+    assert.equal(seen.url, "https://api.openwaf.dev/v1/challenge/siteverify");
     assert.equal(r.success, true);
   });
 });

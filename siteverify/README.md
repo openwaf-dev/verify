@@ -72,7 +72,7 @@ Creates a client for one widget secret (`ows_…`). An empty secret, an invalid 
 
 | Option | Default | Meaning |
 |---|---|---|
-| `WithEndpoint(url)` | `DefaultEndpoint` (`https://dash.openwaf.dev/v1/challenge/siteverify`) | Use `siteverify.EdgeEndpoint("www.example.com")` to verify through the OpenWAF edge on one of your proxied names (`https://www.example.com/__waf/challenge/siteverify`). |
+| `WithEndpoint(url)` | `DefaultEndpoint` (`https://api.openwaf.dev/v1/challenge/siteverify`) | Use `siteverify.EdgeEndpoint("www.example.com")` to verify through the OpenWAF edge on one of your proxied names (`https://www.example.com/__waf/challenge/siteverify`). |
 | `WithTimeout(d)` | `DefaultTimeout` (10 s) | Limit for the whole call (connection, request, answer). `0` disables it, leaving only the context's deadline. |
 | `WithHTTPClient(hc)` | a client on `http.DefaultTransport` that does not follow redirects | Your own `*http.Client` (proxy, transport, instrumentation). |
 
@@ -169,7 +169,7 @@ These keys work on every host with OpenWAF Verify and on both siteverify endpoin
 go test -race -count=1 ./siteverify/...
 ```
 
-The unit tests run against a local mock server. The live tests (`TestLive*`) call `https://dash.openwaf.dev/v1/challenge/siteverify` with the test secrets; they are manual and run only with `OPENWAF_VERIFY_LIVE=1`.
+The unit tests run against a local mock server. The live tests (`TestLive*`) call `https://api.openwaf.dev/v1/challenge/siteverify` with the test secrets; they are manual and run only with `OPENWAF_VERIFY_LIVE=1`.
 
 ## Licence
 
