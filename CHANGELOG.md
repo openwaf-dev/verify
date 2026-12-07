@@ -5,6 +5,8 @@ packages follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 ### Added
 
 - In-context checks (`challengejs/inline.src.js`, served as `/__waf/challenge/v1/inline.js`): when the edge checks a

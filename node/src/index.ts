@@ -7,7 +7,7 @@
 
 import { randomUUID } from "node:crypto";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 /** Default siteverify endpoint (control plane). */
 export const DEFAULT_ENDPOINT = "https://api.openwaf.dev/v1/challenge/siteverify";
