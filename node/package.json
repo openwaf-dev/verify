@@ -1,6 +1,6 @@
 {
   "name": "@openwaf/verify",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Server-side siteverify client for OpenWAF Verify (first-party proof-of-work challenge).",
   "license": "Apache-2.0",
   "author": "OpenWAF <support@openwaf.dev>",
