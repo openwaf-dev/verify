@@ -55,7 +55,7 @@ A complete form handler lives in [`examples/php`](../examples/php).
 | Argument | Description |
 | --- | --- |
 | `secret` | Your siteverify secret (`ows_…`). An empty secret throws `InvalidArgumentException`. |
-| `endpoint` | Default `https://dash.openwaf.dev/v1/challenge/siteverify`. You can also call it through the edge on your own host: `https://www.example.com/__waf/challenge/siteverify`. |
+| `endpoint` | Default `https://api.openwaf.dev/v1/challenge/siteverify`. You can also call it through the edge on your own host: `https://www.example.com/__waf/challenge/siteverify`. |
 | `timeout` | Seconds for the whole request. |
 | `transport` | Any `OpenWAF\Verify\Siteverify\Transport`. Defaults to `CurlTransport` when `ext-curl` is loaded, else `StreamTransport`. Implement the interface to plug in your own HTTP stack. |
 | `userAgent` | Default `openwaf-verify-php/<version>`. |
@@ -182,5 +182,5 @@ vendor/bin/phpunit -c php/phpunit.xml.dist
 ```
 
 The unit suite runs both transports against a local `php -S` mock server. The
-live suite calls `https://dash.openwaf.dev` with the public test secrets only;
+live suite calls `https://api.openwaf.dev` with the public test secrets only;
 it is manual and runs only with `OPENWAF_VERIFY_LIVE=1`.

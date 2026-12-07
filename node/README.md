@@ -41,7 +41,7 @@ Keep the secret on the server (environment variable or secret store); never ship
 | Option | Default | |
 | --- | --- | --- |
 | `secret` | (required) | Secret key `ows_…`. Empty throws `SiteverifyError` with code `config`. |
-| `endpoint` | `https://dash.openwaf.dev/v1/challenge/siteverify` | Or your own host through the edge: `https://<host>/__waf/challenge/siteverify`. |
+| `endpoint` | `https://api.openwaf.dev/v1/challenge/siteverify` | Or your own host through the edge: `https://<host>/__waf/challenge/siteverify`. |
 | `timeoutMs` | `10000` | Whole-request timeout. |
 | `fetch` | global `fetch` | Inject your own implementation (proxies, tests). |
 | `userAgent` | `openwaf-verify-node/<version>` | |

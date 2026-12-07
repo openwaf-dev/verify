@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 export const VERSION = "0.1.0";
 
 /** Default siteverify endpoint (control plane). */
-export const DEFAULT_ENDPOINT = "https://dash.openwaf.dev/v1/challenge/siteverify";
+export const DEFAULT_ENDPOINT = "https://api.openwaf.dev/v1/challenge/siteverify";
 
 /** Default request timeout in milliseconds. */
 export const DEFAULT_TIMEOUT_MS = 10_000;

@@ -20,7 +20,7 @@ const Version = "0.1.0"
 
 const (
 	// DefaultEndpoint is the control-plane siteverify endpoint.
-	DefaultEndpoint = "https://dash.openwaf.dev/v1/challenge/siteverify"
+	DefaultEndpoint = "https://api.openwaf.dev/v1/challenge/siteverify"
 	// DefaultTimeout bounds a whole Verify call: connection, request and
 	// reading the answer.
 	DefaultTimeout = 10 * time.Second

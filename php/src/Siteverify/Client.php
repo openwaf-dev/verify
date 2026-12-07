@@ -14,7 +14,7 @@ namespace OpenWAF\Verify\Siteverify;
 final class Client
 {
     public const VERSION = '0.1.0';
-    public const DEFAULT_ENDPOINT = 'https://dash.openwaf.dev/v1/challenge/siteverify';
+    public const DEFAULT_ENDPOINT = 'https://api.openwaf.dev/v1/challenge/siteverify';
     public const DEFAULT_TIMEOUT = 10.0;
     public const MAX_TOKEN_BYTES = 2048;
     public const MAX_IDEMPOTENCY_KEY_LENGTH = 128;
